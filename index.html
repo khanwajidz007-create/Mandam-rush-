@@ -1,0 +1,1298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Mandap Rush 3D: Runaway Groom</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Inter:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --gold: #ffd36b;
+      --gold-dark: #c89116;
+      --crimson: #c8102e;
+      --maroon: #3a0d22;
+      --saffron: #ff7b00;
+      --glass: rgba(27, 11, 48, 0.72);
+      --glass-border: rgba(255, 211, 107, 0.35);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #140626;
+      font-family: 'Inter', system-ui, sans-serif;
+      color: #fff;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* HUD */
+    #hud {
+      position: fixed;
+      top: calc(12px + env(safe-area-inset-top, 0px));
+      left: 12px;
+      right: 12px;
+      display: none;
+      justify-content: space-between;
+      align-items: flex-start;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .hud-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .hud-card {
+      background: var(--glass);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid var(--glass-border);
+      border-radius: 14px;
+      padding: 8px 14px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+    }
+
+    .score-val {
+      font-family: 'Baloo 2', sans-serif;
+      font-size: 1.65rem;
+      line-height: 1;
+      color: var(--gold);
+      text-shadow: 0 2px 6px rgba(0,0,0,0.6);
+    }
+
+    .sub-stats {
+      display: flex;
+      gap: 10px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: #ffeec2;
+      margin-top: 2px;
+    }
+
+    .heat-badge {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 3px 8px;
+      border-radius: 99px;
+      background: #e8481c;
+      color: #fff;
+      margin-top: 4px;
+      box-shadow: 0 2px 8px rgba(232, 72, 28, 0.5);
+    }
+
+    .heat-badge.heat-2 { background: #d90429; }
+    .heat-badge.heat-3 { background: #2b59c3; animation: pulse 0.6s infinite alternate; }
+
+    @keyframes pulse {
+      from { box-shadow: 0 0 6px #ff3b30; }
+      to { box-shadow: 0 0 14px #3b82f6; }
+    }
+
+    /* Phera Dots */
+    .phera-bar {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      margin-top: 4px;
+    }
+    .phera-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.2);
+      border: 1.5px solid var(--gold);
+      transition: all 0.25s ease;
+    }
+    .phera-dot.active {
+      background: #ff7b00;
+      box-shadow: 0 0 8px #ffae00;
+      transform: scale(1.15);
+    }
+
+    /* Powerup bars */
+    .power-bar-wrap {
+      width: 110px;
+      background: rgba(0,0,0,0.45);
+      border-radius: 99px;
+      height: 7px;
+      overflow: hidden;
+      margin-top: 4px;
+      border: 1px solid rgba(255,255,255,0.2);
+    }
+    .power-bar-fill {
+      height: 100%;
+      border-radius: 99px;
+      transition: width 0.08s linear;
+    }
+    .fill-jalebi { background: linear-gradient(90deg, #ff7b00, #ffd36b); }
+    .fill-magnet { background: linear-gradient(90deg, #ff2a5f, #ff8fab); }
+
+    /* Top Right Controls */
+    #controls-top {
+      position: fixed;
+      top: calc(12px + env(safe-area-inset-top, 0px));
+      right: 12px;
+      display: flex;
+      gap: 8px;
+      z-index: 20;
+    }
+
+    .icon-btn {
+      font-size: 1.15rem;
+      background: var(--glass);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid var(--glass-border);
+      color: #fff;
+      border-radius: 12px;
+      width: 42px;
+      height: 42px;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+    .icon-btn:active { transform: scale(0.92); }
+
+    #skip-intro {
+      display: none;
+      position: fixed;
+      bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+      right: 20px;
+      z-index: 25;
+      background: rgba(255, 255, 255, 0.16);
+      backdrop-filter: blur(8px);
+      border: 1.5px solid var(--gold);
+      color: var(--gold);
+      font-family: 'Baloo 2', sans-serif;
+      font-size: 1rem;
+      padding: 8px 18px;
+      border-radius: 99px;
+      cursor: pointer;
+    }
+
+    /* Dialogue Bubble */
+    #say {
+      position: fixed;
+      left: 16px;
+      right: 16px;
+      top: calc(108px + env(safe-area-inset-top, 0px));
+      margin: auto;
+      max-width: 24em;
+      background: #fff8e7;
+      color: var(--maroon);
+      border: 3px solid var(--gold-dark);
+      border-radius: 18px;
+      padding: 10px 16px;
+      text-align: center;
+      font-weight: 700;
+      font-size: 0.95rem;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
+      pointer-events: none;
+      display: none;
+      z-index: 15;
+      animation: popIn 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+    #say b {
+      display: block;
+      color: var(--crimson);
+      font-family: 'Baloo 2', sans-serif;
+      font-size: 1.05rem;
+      line-height: 1.1;
+      margin-bottom: 2px;
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.8) translateY(-10px); opacity: 0; }
+      100% { transform: scale(1) translateY(0); opacity: 1; }
+    }
+
+    /* Floating Popups */
+    #popups {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 12;
+      overflow: hidden;
+    }
+    .popup {
+      position: absolute;
+      font-family: 'Baloo 2', sans-serif;
+      font-weight: 800;
+      font-size: 1.3rem;
+      color: var(--gold);
+      text-shadow: 0 2px 6px rgba(0,0,0,0.8);
+      transform: translate(-50%, -50%);
+      animation: floatUp 0.85s ease-out forwards;
+    }
+    @keyframes floatUp {
+      0% { opacity: 1; transform: translate(-50%, -50%) scale(0.8); }
+      30% { transform: translate(-50%, -90%) scale(1.2); }
+      100% { opacity: 0; transform: translate(-50%, -170%) scale(1); }
+    }
+
+    /* Stumble Warning Vignette */
+    #danger {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      box-shadow: inset 0 0 90px rgba(200, 16, 46, 0.85);
+      opacity: 0;
+      transition: opacity 0.25s ease;
+      z-index: 5;
+    }
+
+    /* Menu / Game Over Overlay */
+    #menu {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 14px;
+      padding: 24px 20px calc(36px + env(safe-area-inset-bottom, 0px));
+      text-align: center;
+      background: linear-gradient(180deg, rgba(20,6,38,0) 20%, rgba(20,6,38,0.88) 70%, rgba(20,6,38,0.96) 100%);
+      z-index: 30;
+    }
+
+    .title-wrap {
+      margin-bottom: 4px;
+    }
+    h1 {
+      margin: 0;
+      font-family: 'Baloo 2', sans-serif;
+      font-size: clamp(2.5rem, 9vw, 3.6rem);
+      line-height: 0.95;
+      color: var(--gold);
+      text-shadow: 0 4px 0 #7a1c14, 0 10px 25px rgba(0,0,0,0.6);
+    }
+    .subtitle {
+      font-size: 0.95rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #ff9e44;
+      margin-top: 4px;
+    }
+
+    #msg-box {
+      background: rgba(255, 248, 231, 0.1);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--glass-border);
+      border-radius: 16px;
+      padding: 12px 18px;
+      max-width: 25em;
+      font-size: 0.95rem;
+      line-height: 1.4;
+      color: #fff3d6;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 10px;
+      display: none;
+    }
+    .stat-pill {
+      background: rgba(0,0,0,0.35);
+      border-radius: 10px;
+      padding: 6px;
+    }
+    .stat-pill span {
+      display: block;
+      font-size: 0.7rem;
+      color: #ffb870;
+      text-transform: uppercase;
+    }
+    .stat-pill b {
+      font-family: 'Baloo 2', sans-serif;
+      font-size: 1.15rem;
+      color: var(--gold);
+    }
+
+    #go {
+      font-family: 'Baloo 2', sans-serif;
+      font-size: 1.4rem;
+      font-weight: 800;
+      color: #fff;
+      background: linear-gradient(180deg, #ff6a2b, #d62828);
+      border: 0;
+      border-bottom: 5px solid #780000;
+      border-radius: 16px;
+      padding: 12px 38px;
+      cursor: pointer;
+      box-shadow: 0 10px 25px rgba(214, 40, 40, 0.45);
+      transition: transform 0.1s ease, filter 0.1s ease;
+    }
+    #go:hover { filter: brightness(1.08); }
+    #go:active { transform: translateY(3px); border-bottom-width: 2px; }
+
+    .controls-hint {
+      font-size: 0.78rem;
+      color: rgba(255,255,255,0.65);
+    }
+  </style>
+</head>
+<body>
+
+  <div id="danger"></div>
+  <div id="popups"></div>
+
+  <!-- Top HUD -->
+  <div id="hud">
+    <div class="hud-group">
+      <div class="hud-card">
+        <div class="score-val" id="hud-score">0</div>
+        <div class="sub-stats">
+          <span id="hud-coins">🪙 0</span>
+          <span id="hud-dist">0 m</span>
+        </div>
+        <div class="heat-badge" id="hud-heat">Family Chase</div>
+      </div>
+
+      <div id="hud-powers" style="display:flex;flex-direction:column;gap:4px;"></div>
+    </div>
+
+    <div class="hud-group" style="margin-right: 52px;">
+      <div class="hud-card" style="padding: 6px 10px;">
+        <div style="font-size:0.7rem;font-weight:700;color:#ffeec2;text-align:center;">PHERAS <span id="phera-count">0/7</span></div>
+        <div class="phera-bar" id="phera-dots">
+          <div class="phera-dot"></div><div class="phera-dot"></div><div class="phera-dot"></div>
+          <div class="phera-dot"></div><div class="phera-dot"></div><div class="phera-dot"></div>
+          <div class="phera-dot"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Right Mute -->
+  <div id="controls-top">
+    <button id="mute" class="icon-btn" aria-label="Toggle sound">🔊</button>
+  </div>
+
+  <button id="skip-intro">Skip Intro ⏭</button>
+  <div id="say"></div>
+
+  <!-- Menu / Game Over -->
+  <div id="menu">
+    <div class="title-wrap">
+      <h1>Mandap Rush</h1>
+      <div class="subtitle">Runaway Groom 3D</div>
+    </div>
+    <div id="msg-box">
+      <div id="msg">Swipe or use arrow keys to dodge obstacles, grab Shagun &amp; Jalebi boosts, and complete 7 Pheras before Chacha catches you!</div>
+      <div class="stats-grid" id="over-stats">
+        <div class="stat-pill"><span>Score</span><b id="st-score">0</b></div>
+        <div class="stat-pill"><span>Best</span><b id="st-best">0</b></div>
+        <div class="stat-pill"><span>Coins</span><b id="st-coins">0</b></div>
+      </div>
+    </div>
+    <button id="go">Run from the Mandap</button>
+    <div class="controls-hint">← → Move &nbsp;•&nbsp; ↑ Jump &nbsp;•&nbsp; ↓ Slide</div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script>
+    const $ = id => document.getElementById(id);
+    const T = THREE;
+
+    // Renderer setup
+    const R = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    R.setPixelRatio(Math.min(devicePixelRatio, 2));
+    R.shadowMap.enabled = true;
+    R.shadowMap.type = T.PCFSoftShadowMap;
+    document.body.prepend(R.domElement);
+
+    const scene = new T.Scene();
+    scene.background = new T.Color(0x1f0c3a);
+    scene.fog = new T.FogExp2(0x1f0c3a, 0.015);
+
+    const cam = new T.PerspectiveCamera(60, 1, 0.1, 220);
+    let baseFov = 58;
+    function resize() {
+      R.setSize(innerWidth, innerHeight);
+      cam.aspect = innerWidth / innerHeight;
+      baseFov = cam.aspect < 1 ? 68 : 56;
+      cam.fov = baseFov;
+      cam.updateProjectionMatrix();
+    }
+    addEventListener('resize', resize);
+    resize();
+
+    // Lighting
+    scene.add(new T.HemisphereLight(0xc9b4ff, 0x6a2a20, 0.85));
+    const sun = new T.DirectionalLight(0xffd9a0, 1.05);
+    sun.position.set(8, 16, 10);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(1024, 1024);
+    Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 16, bottom: -32 });
+    scene.add(sun);
+
+    // Material cache
+    const mats = {};
+    const mat = (c, opts = {}) => {
+      const k = c + JSON.stringify(opts);
+      if (!mats[k]) {
+        mats[k] = new T.MeshStandardMaterial({
+          color: c,
+          roughness: opts.r ?? 0.55,
+          metalness: opts.m ?? (c === 0xf2b632 ? 0.55 : 0.05),
+          emissive: opts.e ?? 0x000000,
+          emissiveIntensity: opts.ei ?? 0
+        });
+      }
+      return mats[k];
+    };
+
+    function add(g, geo, c, x = 0, y = 0, z = 0, opts) {
+      const m = new T.Mesh(geo, mat(c, opts));
+      m.position.set(x, y, z);
+      m.castShadow = true;
+      g.add(m);
+      return m;
+    }
+    const box = (g, w, h, d, c, x, y, z, o) => add(g, new T.BoxGeometry(w, h, d), c, x, y, z, o);
+    const cyl = (g, a, b, h, c, x, y, z, o) => add(g, new T.CylinderGeometry(a, b, h, 14), c, x, y, z, o);
+    const ball = (g, r, c, x, y, z, o) => add(g, new T.SphereGeometry(r, 14, 12), c, x, y, z, o);
+
+    const GOLD = 0xf2b632, RED = 0xc8102e, SKIN = 0xc98a5a, CREAM = 0xfff0cf, DARK = 0x1a0d08;
+
+    // Starfield
+    const starGeo = new T.BufferGeometry();
+    const starPos = [];
+    for (let i = 0; i < 240; i++) {
+      starPos.push((Math.random() - 0.5) * 160, 14 + Math.random() * 55, -20 - Math.random() * 140);
+    }
+    starGeo.setAttribute('position', new T.Float32BufferAttribute(starPos, 3));
+    scene.add(new T.Points(starGeo, new T.PointsMaterial({ color: 0xfff5cc, size: 0.65, fog: false })));
+
+    const moon = new T.Mesh(new T.SphereGeometry(4.5, 24, 16), new T.MeshBasicMaterial({ color: 0xfff2b0, fog: false }));
+    moon.position.set(22, 30, -120);
+    scene.add(moon);
+
+    // Character builder
+    function person(body, hat, o = {}) {
+      const g = new T.Group();
+      g.legs = [];
+      g.arms = [];
+      if (o.skirt) {
+        cyl(g, 0.25, 0.78, 1.22, body, 0, 0.75);
+        cyl(g, 0.79, 0.81, 0.14, GOLD, 0, 0.2);
+      } else {
+        cyl(g, 0.3, 0.42, 1.05, body, 0, 1.25);
+      }
+      for (const s of [-1, 1]) {
+        const leg = new T.Group();
+        leg.position.set(s * 0.17, 0.8, 0);
+        cyl(leg, 0.11, 0.09, 0.8, o.skirt ? SKIN : CREAM, 0, -0.4);
+        box(leg, 0.2, 0.12, 0.34, 0x5a2a12, 0, -0.78, -0.06);
+        g.add(leg);
+        g.legs.push(leg);
+
+        const arm = new T.Group();
+        arm.position.set(s * 0.38, 1.65, 0);
+        cyl(arm, 0.09, 0.07, 0.7, body, 0, -0.32);
+        ball(arm, 0.09, SKIN, 0, -0.7);
+        g.add(arm);
+        g.arms.push(arm);
+      }
+      ball(g, 0.3, SKIN, 0, 2.08);
+      if (o.skirt) {
+        const v = ball(g, 0.36, hat, 0, 2.12, 0.08);
+        v.scale.set(1, 1.05, 0.95);
+        box(g, 0.6, 0.9, 0.08, hat, 0, 1.65, 0.34).rotation.x = 0.25;
+      } else if (o.cap) {
+        cyl(g, 0.3, 0.32, 0.2, hat, 0, 2.34);
+        box(g, 0.5, 0.05, 0.3, 0x222222, 0, 2.25, -0.3);
+      } else {
+        ball(g, 0.34, hat, 0, 2.28).scale.y = 0.65;
+        ball(g, 0.09, GOLD, 0, 2.45, -0.28);
+      }
+      for (const s of [-1, 1]) {
+        ball(g, 0.045, DARK, s * 0.11, 2.12, -0.28);
+        ball(g, 0.06, GOLD, s * 0.31, 2, 0);
+      }
+      box(g, 0.14, 0.035, 0.03, 0x8a1d10, 0, 1.95, -0.29);
+      const neck = add(g, new T.TorusGeometry(0.2, 0.035, 8, 20), GOLD, 0, 1.77, -0.08);
+      neck.rotation.x = 1.3;
+      if (!o.skirt) box(g, 0.62, 0.09, 0.62, GOLD, 0, 1.05);
+      scene.add(g);
+      return g;
+    }
+
+    const groom = person(CREAM, RED);
+    const bride = person(RED, 0xe0245e, { skirt: true });
+    const cop = person(0x9a7b3f, 0x6b5326, { cap: true });
+    box(groom, 0.14, 1, 0.1, RED, 0.15, 1.3, 0.35);
+
+    // Garland on groom
+    for (let i = -2; i <= 2; i++) {
+      ball(groom, 0.09, i % 2 ? 0xffffff : 0xff4f7b, i * 0.14, 1.62 - (2 - Math.abs(i)) * 0.14, -0.36);
+    }
+
+    // Scenery & Road
+    const road = new T.Mesh(new T.PlaneGeometry(8.2, 180), mat(0x7a1634, { r: 0.8 }));
+    road.rotation.x = -Math.PI / 2;
+    road.position.z = -70;
+    road.receiveShadow = true;
+    scene.add(road);
+
+    const ground = new T.Mesh(new T.PlaneGeometry(110, 180), mat(0x2a1438, { r: 0.9 }));
+    ground.rotation.x = -Math.PI / 2;
+    ground.position.set(0, -0.03, -70);
+    scene.add(ground);
+
+    const scroll = [];
+    for (let i = 0; i < 15; i++) {
+      const g = new T.Group();
+      for (const s of [-1, 1]) {
+        box(g, 0.25, 0.05, 8, GOLD, s * 4.0, 0.03, 0, { e: 0x6b4700, ei: 0.3 });
+        box(g, 0.08, 0.03, 3.2, GOLD, s * 1.2, 0.03, 0, { e: 0x553800, ei: 0.2 });
+        cyl(g, 0.12, 0.15, 4.6, GOLD, s * 4.5, 2.3);
+        ball(g, 0.26, 0xff8c1a, s * 4.5, 4.7, 0, { e: 0xff6a00, ei: 0.7 });
+        const tent = add(g, new T.ConeGeometry(3.1, 2.5, 8), i % 2 ? RED : 0xf08a24, s * 9.2, 3.6);
+        tent.castShadow = false;
+        cyl(g, 2.4, 2.4, 2.4, CREAM, s * 9.2, 1.2).castShadow = false;
+      }
+      // Fairy light strings
+      for (let k = 0; k <= 12; k++) {
+        const x = -4.5 + k * 0.75;
+        const y = 4.6 - Math.sin((k / 12) * Math.PI) * 0.85;
+        const b = new T.Mesh(
+          new T.SphereGeometry(0.11, 8, 6),
+          new T.MeshBasicMaterial({ color: [0xffe27a, 0xff8c1a, 0xff4f7b][k % 3], fog: false })
+        );
+        b.position.set(x, y, 0);
+        g.add(b);
+      }
+      g.position.z = 8 - i * 8;
+      scene.add(g);
+      scroll.push(g);
+    }
+
+    // Mandap & Fire
+    function kund(p) {
+      const g = new T.Group();
+      box(g, 1.05, 0.3, 1.05, 0x9a3b1f, 0, 0.15);
+      box(g, 0.72, 0.15, 0.72, GOLD, 0, 0.37);
+      g.flames = [0xff5a00, 0xff9d00, 0xffe35a].map((c, i) => {
+        const f = new T.Mesh(
+          new T.ConeGeometry(0.32 - i * 0.08, 1.15 - i * 0.2, 10),
+          new T.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.88 })
+        );
+        f.position.set((i - 1) * 0.08, 0.9 - i * 0.08, i * 0.1);
+        g.add(f);
+        return f;
+      });
+      p.add(g);
+      return g;
+    }
+    function flicker(k, t) {
+      k.flames.forEach((f, i) => f.scale.set(1, 1 + Math.sin(t * 10 + i * 2) * 0.28, 1));
+    }
+
+    const mandap = new T.Group();
+    scene.add(mandap);
+    const fire = kund(mandap);
+    fire.position.z = -3;
+    const glow = new T.PointLight(0xff8a20, 1.8, 14);
+    glow.position.set(0, 1.6, -3);
+    mandap.add(glow);
+    for (const x of [-3.4, 3.4]) {
+      for (const z of [-6, 0]) {
+        cyl(mandap, 0.14, 0.18, 4, GOLD, x, 2, z);
+        ball(mandap, 0.3, 0xff8c1a, x, 4.1, z, { e: 0xff5a00, ei: 0.5 });
+      }
+    }
+    for (const z of [-6, 0]) box(mandap, 7, 0.45, 0.3, RED, 0, 3.9, z);
+    for (let i = -12; i <= 12; i++) ball(mandap, 0.15, i % 2 ? 0xff8c1a : 0xffd21f, i * 0.27, 3.55, -6);
+
+    const pandit = person(0xfff4e0, 0xe86a10);
+    mandap.add(pandit);
+    pandit.position.set(0, 0, -5.4);
+    pandit.rotation.y = Math.PI;
+
+    // Family chase cast
+    const FAM = [
+      ['Bride’s Papa', 0x2f4a8a, 0xc8102e, 'Ruk ja! Meri beti ko kahan le ja raha hai?!'],
+      ['Mummy ji', 0x1f8a70, 0x14604e, 'Haye Ram! Log kya kahenge?', 1],
+      ['Zehrili Bua', 0x6a1b9a, 0x4a0f70, 'Maine pehle hi kaha tha, ladke ke lakshan theek nahi!', 1],
+      ['Kapti Mausi', 0x7cb342, 0x33691e, 'Jaane do... gehne toh mere paas hain, hehe.', 1],
+      ['Gusse wala Bhai', 0x222831, 0x111111, 'Jijaji banne se pehle haddi todunga!'],
+      ['Chacha ji', 0xe89a12, CREAM, 'Belan nikaalo! Aaj iski khair nahi!'],
+      ['Phufa ji', 0x8d6e63, 0x5d4037, 'Mujhe kisi ne roka tak nahi! Main naraaz hoon!'],
+      ['Dadi', 0xeeeeee, 0xbdbdbd, 'Arre bhaago mat, pehle aashirwad toh le lo!', 1]
+    ].map(([n, c, h, l, f]) => ({ n, l, m: f ? person(c, h, { skirt: true }) : person(c, h) }));
+
+    cyl(FAM[5].m.arms[1], 0.08, 0.08, 0.8, 0x8a5a2b, 0, -0.75, 0).rotation.x = Math.PI / 2;
+    const stache = (p, w) => {
+      for (const s of [-1, 1]) box(p, w, 0.07, 0.06, DARK, (s * w) / 2, 2.01, -0.3).rotation.z = -s * 0.35;
+    };
+    stache(FAM[0].m, 0.24);
+    stache(FAM[5].m, 0.18);
+    stache(FAM[6].m, 0.16);
+    stache(groom, 0.12);
+    for (const i of [2, 3]) {
+      for (const s of [-1, 1]) add(FAM[i].m, new T.TorusGeometry(0.09, 0.018, 8, 16), DARK, s * 0.11, 2.12, -0.31);
+    }
+    box(FAM[4].m, 0.48, 0.11, 0.05, 0x050505, 0, 2.13, -0.31);
+    cyl(FAM[7].m, 0.04, 0.04, 1.5, 0x8a5a2b, 0.55, 0.75, -0.2);
+
+    // Particles: petals, fireworks, chappal
+    const bits = [];
+    const tiny = new T.SphereGeometry(0.09, 6, 4);
+    const COL = [0xff8c1a, 0xffd21f, 0xff4f7b, 0x7ae0ff, 0xb6ff6a];
+    function bit(c, x, y, z) {
+      const m = new T.Mesh(tiny, new T.MeshBasicMaterial({ color: c, fog: false }));
+      m.position.set(x, y, z);
+      scene.add(m);
+      return m;
+    }
+    const petals = Array.from({ length: 85 }, (_, i) => {
+      const m = bit(COL[i % 3], Math.random() * 14 - 7, Math.random() * 9, Math.random() * 24 - 16);
+      m.scale.set(1, 0.25, 0.7);
+      return m;
+    });
+    function boom(x, y, z, count = 36) {
+      const c = COL[(Math.random() * COL.length) | 0];
+      for (let i = 0; i < count; i++) {
+        bits.push({
+          m: bit(c, x, y, z),
+          v: new T.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize().multiplyScalar(4 + Math.random() * 3.5),
+          life: 1.2
+        });
+      }
+      beep(900, 140, 0.3, 'triangle');
+    }
+
+    const chappal = new T.Group();
+    box(chappal, 0.32, 0.1, 0.68, 0x7a3b12);
+    box(chappal, 0.32, 0.12, 0.08, RED, 0, 0.08, -0.1);
+    scene.add(chappal);
+    chappal.visible = false;
+
+    // Obstacles & Pickups
+    function obstacle(type) {
+      const g = new T.Group();
+      const k = (Math.random() * 3) | 0;
+      if (type === 'low') {
+        if (k === 0) {
+          box(g, 1.65, 0.45, 1, RED, 0, 0.23);
+          box(g, 1.2, 0.4, 0.8, GOLD, 0, 0.66);
+        } else if (k === 1) {
+          ball(g, 0.55, GOLD, 0, 0.55);
+          cyl(g, 0.25, 0.3, 0.3, GOLD, 0, 1.05);
+          ball(g, 0.22, 0x6b3a12, 0, 1.3);
+        } else {
+          cyl(g, 0.55, 0.55, 1.6, 0xa85618, 0, 0.55).rotation.z = Math.PI / 2;
+          for (const s of [-1, 1]) cyl(g, 0.57, 0.57, 0.12, CREAM, s * 0.8, 0.55).rotation.z = Math.PI / 2;
+        }
+      } else if (type === 'high') {
+        for (const s of [-1, 1]) cyl(g, 0.09, 0.09, 3, GOLD, s * 1.05, 1.5);
+        box(g, 2.1, 0.5, 0.22, RED, 0, 2.12);
+        for (let i = -4; i <= 4; i++) ball(g, 0.17, i % 2 ? 0xff8c1a : 0xffd21f, i * 0.23, 1.76);
+      } else if (k < 2) {
+        box(g, 1.85, 0.8, 2.1, 0xf7d7e3, 0, 0.75);
+        box(g, 1.5, 0.75, 1.1, RED, 0, 1.5);
+        box(g, 1.3, 0.45, 0.05, 0x9fd8ff, 0, 1.55, 0.57);
+        for (const x of [-0.92, 0.92]) {
+          for (const z of [-0.7, 0.7]) {
+            cyl(g, 0.35, 0.35, 0.25, 0x222222, x, 0.35, z).rotation.z = Math.PI / 2;
+          }
+        }
+        for (let i = -3; i <= 3; i++) ball(g, 0.13, 0xff8c1a, i * 0.25, 1.15, 1.08);
+      } else {
+        cyl(g, 0.62, 0.62, 3.4, GOLD, 0, 1.7);
+        cyl(g, 0.86, 0.86, 0.35, CREAM, 0, 0.18);
+        cyl(g, 0.86, 0.86, 0.35, CREAM, 0, 3.4);
+      }
+      return g;
+    }
+
+    function pickup(type) {
+      const g = new T.Group();
+      if (type === 'phera') {
+        kund(g).position.y = -1;
+      } else if (type === 'coin') {
+        cyl(g, 0.38, 0.38, 0.1, GOLD, 0, 0, 0, { e: 0x805500, ei: 0.35 }).rotation.x = Math.PI / 2;
+      } else if (type === 'shagun') {
+        box(g, 0.98, 0.64, 0.12, RED, 0, 0, 0, { e: 0x600010, ei: 0.3 });
+        ball(g, 0.16, GOLD, 0, 0, 0.08);
+      } else if (type === 'jalebi') {
+        for (const r of [0.48, 0.3, 0.13]) {
+          add(g, new T.TorusGeometry(r, 0.085, 8, 24), 0xff8c1a, 0, 0, 0, { e: 0xff5a00, ei: 0.45 });
+        }
+      } else {
+        add(g, new T.TorusGeometry(0.38, 0.14, 10, 24, Math.PI), RED);
+        for (const s of [-1, 1]) box(g, 0.28, 0.3, 0.28, 0xdde6ee, s * 0.38, -0.15);
+      }
+      return g;
+    }
+
+    // Audio System
+    let ac, muted = false, dholTimer = 0;
+    function beep(f, to, d = 0.14, type = 'sine', vol = 0.09) {
+      if (muted || !ac) return;
+      try {
+        const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
+        o.type = type;
+        o.frequency.setValueAtTime(f, t);
+        o.frequency.exponentialRampToValueAtTime(Math.max(20, to), t + d);
+        g.gain.setValueAtTime(vol, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + d);
+        o.connect(g);
+        g.connect(ac.destination);
+        o.start(t);
+        o.stop(t + d);
+      } catch (e) {}
+    }
+
+    function dholBeat(accent) {
+      beep(accent ? 130 : 95, 48, 0.12, 'triangle', accent ? 0.08 : 0.045);
+    }
+
+    // Floating screen popup helper
+    function popup(text, color = '#ffd36b') {
+      const el = document.createElement('div');
+      el.className = 'popup';
+      el.textContent = text;
+      el.style.color = color;
+      el.style.left = (50 + S.x * 5) + '%';
+      el.style.top = (42 + Math.random() * 8) + '%';
+      $('popups').appendChild(el);
+      setTimeout(() => el.remove(), 860);
+    }
+
+    // Game State
+    let best = 0;
+    try { best = +localStorage.getItem('mandap_rush_best_score_v1') || 0; } catch (e) {}
+
+    let state = 'menu', items = [], S = {}, clock = 0, talk = 0;
+    let fw = 1, heck = 6, toss = 4, fly = 1;
+    const HECK = [
+      ['Mummy ji', 'Ruk! Tiffin toh le ja!'],
+      ['Zehrili Bua', 'Dulhan ka makeup utar raha hai, dekho dekho!'],
+      ['Kapti Mausi', 'Lifafe saare mere purse mein, koi mat ginna!'],
+      ['Phufa ji', 'Paneer khatam ho gaya?! Ab toh badla loonga!'],
+      ['Dadi', 'Ghutne gaye tel lene, aaj main bhi daudungi!'],
+      ['Gusse wala Bhai', 'Rukja... saans phool gayi... do minute!'],
+      ['Bride’s Papa', 'Poore pachaas lakh ka tent hai, wapas aa!'],
+      ['DJ wale babu', 'Baraat chhodo, mera payment kaun dega?!'],
+      ['Photographer', 'Ek baar ruk ke smile do, please!']
+    ];
+
+    function reset() {
+      items.forEach(i => scene.remove(i.g));
+      items = [];
+      S = {
+        lane: 0, x: 0, y: 0, vy: 0, slide: 0, stumble: 0,
+        jalebi: 0, magnet: 0, dist: 0, score: 0, coins: 0,
+        heat: 1, shake: 0, ob: 1, co: 0.5, pw: 9, ph: 5,
+        phera: 0, fam: 0, t: 0, tilt: 0
+      };
+      mandap.position.z = 0;
+      mandap.visible = true;
+      talk = 0;
+      $('say').style.display = 'none';
+      $('danger').style.opacity = '0';
+    }
+    reset();
+
+    let chosenVoice = null;
+    function loadVoice() {
+      if (!window.speechSynthesis) return;
+      const voices = speechSynthesis.getVoices();
+      if (!voices.length) return;
+      chosenVoice =
+        voices.find(v => /hi[-_]?IN/i.test(v.lang)) ||
+        voices.find(v => /en[-_]?IN/i.test(v.lang)) ||
+        voices.find(v => v.default) ||
+        voices[0];
+    }
+    if (window.speechSynthesis) {
+      loadVoice();
+      speechSynthesis.onvoiceschanged = loadVoice;
+    }
+
+    function say(who, line) {
+      $('say').innerHTML = `<b>${who}</b>${line}`;
+      $('say').style.display = 'block';
+      talk = 3.2;
+      if (!muted && window.speechSynthesis) {
+        try {
+          if (speechSynthesis.paused) speechSynthesis.resume();
+          speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(line);
+          if (chosenVoice) {
+            u.voice = chosenVoice;
+            u.lang = chosenVoice.lang;
+          } else {
+            u.lang = 'hi-IN';
+          }
+          u.volume = 1;
+          u.rate = who === 'Dulha' ? 0.85 : 1.05;
+          u.pitch = who === 'Dulha' ? 0.85 : 1.1;
+          // Small timeout avoids Chrome/Safari dropping utterances immediately after cancel()
+          setTimeout(() => {
+            if (!muted) speechSynthesis.speak(u);
+          }, 40);
+        } catch (e) {}
+      }
+    }
+
+    function start() {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      ac.resume();
+      // Unlock speechSynthesis inside the user click gesture (needed on mobile & Safari)
+      if (window.speechSynthesis) {
+        loadVoice();
+        try {
+          const unlock = new SpeechSynthesisUtterance('');
+          unlock.volume = 0;
+          speechSynthesis.speak(unlock);
+        } catch (e) {}
+      }
+      reset();
+      state = 'intro';
+      $('menu').style.display = 'none';
+      $('hud').style.display = 'none';
+      $('skip-intro').style.display = 'block';
+    }
+
+    function run() {
+      state = 'play';
+      $('skip-intro').style.display = 'none';
+      $('hud').style.display = 'flex';
+      say(FAM[0].n, FAM[0].l);
+      S.fam = 1;
+    }
+
+    function over(why) {
+      state = 'over';
+      $('skip-intro').style.display = 'none';
+      $('hud').style.display = 'none';
+      $('danger').style.opacity = '0';
+      beep(170, 55, 0.35, 'square');
+      const finalScore = Math.floor(S.score);
+      best = Math.max(best, finalScore);
+      try { localStorage.setItem('mandap_rush_best_score_v1', best); } catch (e) {}
+      $('msg').textContent = why;
+      $('st-score').textContent = finalScore;
+      $('st-best').textContent = best;
+      $('st-coins').textContent = S.coins;
+      $('over-stats').style.display = 'grid';
+      $('go').textContent = 'Run Again';
+      $('menu').style.display = 'flex';
+    }
+
+    function act(a) {
+      if (state !== 'play') return;
+      if (a === 'l' || a === 'r') {
+        const prev = S.lane;
+        S.lane = Math.max(-1, Math.min(1, S.lane + (a === 'l' ? -1 : 1)));
+        if (S.lane !== prev) beep(340, 460, 0.06);
+      }
+      if (a === 'u' && S.y === 0) {
+        S.vy = 780;
+        S.slide = 0;
+        beep(240, 580, 0.14, 'triangle');
+      }
+      if (a === 'd') {
+        if (S.y > 0) S.vy = -950;
+        S.slide = 0.68;
+        beep(260, 95, 0.18, 'sawtooth');
+      }
+    }
+
+    // Inputs
+    addEventListener('keydown', e => {
+      const a = { ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', ArrowUp: 'u', KeyW: 'u', Space: 'u', ArrowDown: 'd', KeyS: 'd' }[e.code];
+      if (!a) return;
+      e.preventDefault();
+      if (state === 'intro') {
+        if (a === 'u' && !e.repeat && S.t > 0.3) run();
+      } else if (state !== 'play') {
+        if (a === 'u') start();
+      } else {
+        act(a);
+      }
+    });
+
+    let sx = 0, sy = 0;
+    R.domElement.addEventListener('touchstart', e => {
+      sx = e.touches[0].clientX;
+      sy = e.touches[0].clientY;
+    }, { passive: true });
+    R.domElement.addEventListener('touchend', e => {
+      const dx = e.changedTouches[0].clientX - sx;
+      const dy = e.changedTouches[0].clientY - sy;
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 26) return;
+      act(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'r' : 'l') : (dy < 0 ? 'u' : 'd'));
+    }, { passive: true });
+
+    $('go').onclick = start;
+    $('skip-intro').onclick = run;
+    $('mute').onclick = () => {
+      muted = !muted;
+      $('mute').textContent = muted ? '🔇' : '🔊';
+    };
+
+    // Intro sequence
+    function intro(dt) {
+      const a = S.t, t = (S.t += dt), at = s => a < s && t >= s;
+      if (at(0.1)) say('Pandit ji', 'Dulhe raja padhaar rahe hain!');
+      if (at(3.0)) say('Dulha', 'Anjali... tum sirf... meri ho.');
+      if (at(6.5)) say('Pandit ji', 'Pavitra agni ke saamne... phere shuru!');
+      if (at(10.5)) say('Dulhan', 'Baaki phere raaste mein! Bhaago!');
+      if (t > 12.2) run();
+    }
+
+    function scene0() {
+      const t = S.t;
+      pose(bride, 0.7, 0, 0, 0);
+      pose(groom, -0.7, 0, 0, 0);
+      bride.rotation.y = groom.rotation.y = Math.PI;
+      if (t < 3) {
+        pose(groom, -8 + (t / 3) * 7.3, 0, 0, t * 8);
+        groom.rotation.y = -Math.PI / 2;
+      } else if (t < 6.5) {
+        groom.arms[0].rotation.z = -1.7;
+        groom.arms[1].rotation.z = 1.7;
+      } else if (t < 10.5) {
+        [groom, bride].forEach((p, i) => {
+          const q = ((t - 6.5) / 4.0) * Math.PI * 2 - i * 0.6;
+          pose(p, Math.sin(q) * 2, 0, -3 + Math.cos(q) * 2, t * 7);
+          p.rotation.y = Math.atan2(-Math.cos(q), Math.sin(q));
+        });
+      }
+    }
+
+    function fx(dt) {
+      const t = performance.now() / 1000;
+      petals.forEach((m, i) => {
+        m.position.y -= dt * (1.1 + (i % 3) * 0.4);
+        m.position.x += Math.sin(t * 2 + i) * dt;
+        m.rotation.z += dt * 3;
+        if (m.position.y < 0) m.position.y = 9.5;
+      });
+      if (state !== 'menu' && (fw -= dt) <= 0) {
+        boom(Math.random() * 24 - 12, 8 + Math.random() * 5, -32);
+        fw = state === 'intro' ? 0.9 : 3.2;
+      }
+      for (let i = bits.length - 1; i >= 0; i--) {
+        const b = bits[i];
+        b.m.position.addScaledVector(b.v, dt);
+        b.v.y -= 4.2 * dt;
+        b.m.scale.setScalar(Math.max(0.01, b.life));
+        if ((b.life -= dt) <= 0) {
+          scene.remove(b.m);
+          b.m.material.dispose();
+          bits.splice(i, 1);
+        }
+      }
+      chappal.visible = false;
+      if (state !== 'play') return;
+      if ((heck -= dt) <= 0 && talk <= 0) {
+        const h = HECK[(Math.random() * HECK.length) | 0];
+        say(h[0], h[1]);
+        heck = 7;
+      }
+      if ((toss -= dt) <= 0) {
+        fly = 0;
+        toss = 5.5;
+        beep(300, 900, 0.35);
+      }
+      if (fly < 1) {
+        fly += dt * 1.1;
+        chappal.visible = true;
+        chappal.position.set(S.x + 2.5 - fly * 5, 1.5 + Math.sin(fly * Math.PI) * 3, 5 - fly * 11);
+        chappal.rotation.x += dt * 15;
+      }
+    }
+
+    function spawn(type, lane, z, ob) {
+      const g = ob ? obstacle(type) : pickup(type);
+      g.position.set(lane * 2.4, ob ? 0 : 1.1, z);
+      scene.add(g);
+      items.push({ g, type, ob, z });
+    }
+    const rl = () => ((Math.random() * 3) | 0) - 1;
+
+    function update(dt) {
+      let v = Math.min(1150, 560 + S.dist * 0.68);
+      if (S.jalebi > 0) v *= 1.48;
+      if (S.stumble > 0) v *= 0.85;
+
+      // Dhol rhythm synced to speed
+      if ((dholTimer -= dt) <= 0) {
+        dholBeat(Math.random() > 0.65);
+        dholTimer = Math.max(0.24, 0.44 - S.dist * 0.00025);
+      }
+
+      for (const k of ['jalebi', 'stumble', 'magnet', 'slide', 'shake']) {
+        S[k] = Math.max(0, S[k] - dt);
+      }
+
+      S.dist += v * dt * 0.045;
+      S.score += v * dt * 0.11;
+
+      const h = S.dist >= 260 ? 3 : S.dist >= 110 ? 2 : 1;
+      if (h === 3 && S.heat < 3) {
+        beep(2400, 2100, 0.5);
+        popup('POLICE CHASE!', '#60a5fa');
+      }
+      S.heat = h;
+
+      if (S.fam < FAM.length && S.dist >= S.fam * 70) {
+        const f = FAM[S.fam++];
+        say(f.n, f.l);
+      }
+
+      if ((S.ph -= dt) <= 0) { spawn('phera', rl(), -92); S.ph = 8.2; }
+      if (mandap.visible) {
+        mandap.position.z += (v / 22) * dt;
+        mandap.visible = mandap.position.z < 18;
+      }
+
+      // Smooth lane motion + banking tilt
+      const targetX = S.lane * 2.4;
+      const dx = targetX - S.x;
+      S.x += dx * Math.min(1, dt * 15);
+      S.tilt += (-dx * 0.14 - S.tilt) * Math.min(1, dt * 14);
+
+      if (S.y > 0 || S.vy > 0) {
+        S.y += S.vy * dt;
+        S.vy -= 2150 * dt;
+        if (S.y <= 0) S.y = S.vy = 0;
+      }
+
+      if ((S.ob -= dt) <= 0) {
+        const r = Math.random(), l = rl();
+        spawn(r < 0.42 ? 'low' : r < 0.7 ? 'high' : 'full', l, -92, true);
+        if (h > 1 && Math.random() < 0.38) {
+          spawn('low', ((l + 2 + (Math.random() < 0.5 ? 1 : 0)) % 3) - 1, -96, true);
+        }
+        S.ob = Math.max(0.56, 1.3 - S.dist * 0.0014) + Math.random() * 0.32;
+      }
+
+      if ((S.co -= dt) <= 0) {
+        const l = rl(), n = 4 + ((Math.random() * 3) | 0);
+        for (let i = 0; i < n; i++) {
+          spawn(i === n - 1 && Math.random() < 0.45 ? 'shagun' : 'coin', l, -92 - i * 5);
+        }
+        S.co = 1.85 + Math.random() * 1.1;
+      }
+
+      if ((S.pw -= dt) <= 0) {
+        spawn(Math.random() < 0.5 ? 'jalebi' : 'magnet', rl(), -92);
+        S.pw = 12 + Math.random() * 6;
+      }
+
+      const move = (v / 22) * dt;
+      scroll.forEach(g => {
+        g.position.z += move;
+        if (g.position.z > 16) g.position.z -= 120;
+      });
+
+      for (let i = items.length - 1; i >= 0; i--) {
+        const it = items[i], p = it.g.position;
+        it.z += move;
+        p.z = it.z;
+        if (it.type === 'phera') flicker(it.g.children[0], clock / 11);
+        else if (!it.ob) it.g.rotation.y += dt * 3.2;
+
+        if (!it.ob && S.magnet > 0 && (it.type === 'coin' || it.type === 'shagun') && p.z > -24) {
+          p.x += (S.x - p.x) * Math.min(1, dt * 12);
+        }
+
+        let gone = p.z > 9;
+        if (!it.done && p.z > -1.9 && p.z < 1.5 && Math.abs(p.x - S.x) < 1.35) {
+          if (!it.ob) {
+            gone = true;
+            const t = it.type;
+            if (t === 'phera') {
+              S.phera++;
+              S.score += 100;
+              beep(523, 1046, 0.35, 'triangle');
+              boom(S.x, 4, -4, 42);
+              if (S.phera % 7 === 0) {
+                S.score += 1000;
+                popup('SAAT PHERE! +1000', '#ffae00');
+                say('Pandit ji', 'Saat phere poore! Shaadi pakki! +1000');
+              } else {
+                popup(`PHERA ${S.phera % 7}/7`, '#ff9e44');
+                say('Pandit ji', `Phera ${S.phera % 7} of 7 poora!`);
+              }
+            } else if (t === 'coin') {
+              S.coins++;
+              S.score += 10;
+              beep(740, 1180, 0.09);
+            } else if (t === 'shagun') {
+              S.coins += 5;
+              S.score += 50;
+              beep(880, 1480, 0.16);
+              popup('+5 SHAGUN!', '#ff6b9d');
+            } else {
+              S[t] = t === 'jalebi' ? 5 : 7;
+              S.score += 40;
+              beep(523, 1046, 0.25, 'triangle');
+              popup(t === 'jalebi' ? 'JALEBI BOOST!' : 'MAGNET ON!', '#ffd36b');
+            }
+          } else if (!(it.type === 'low' && S.y > 42) && !(it.type === 'high' && S.slide > 0)) {
+            it.done = true;
+            if (S.jalebi > 0) {
+              gone = true;
+              S.score += 25;
+              boom(p.x, 1.5, p.z, 18);
+              popup('SMASH! +25', '#ff9e44');
+            } else if (it.type === 'full') {
+              return over('You crashed straight into the baraat!');
+            } else if (S.stumble > 0) {
+              return over((h === 3 ? 'The constable' : FAM[S.fam - 1].n) + ' caught you! ' + [
+                'Ab sabke saamne murga bano.',
+                'Sasural jaane se pehle hi ghar wapsi.',
+                'Phufa ji phir bhi naraaz hain.'
+              ][(Math.random() * 3) | 0]);
+            } else {
+              S.stumble = 4.2;
+              S.shake = 0.32;
+              beep(170, 55, 0.25, 'square');
+              popup('STUMBLE!', '#ff4d6d');
+              say('Dulhan', [
+                'Arre andhe! Dekh ke bhaago!',
+                'Mera lehenga! EMI pe liya tha!',
+                'Gym join karne ko bola tha na maine?'
+              ][(Math.random() * 3) | 0]);
+            }
+          }
+        }
+        if (gone) {
+          scene.remove(it.g);
+          items.splice(i, 1);
+        }
+      }
+
+      // Dynamic FOV on boost
+      const targetFov = baseFov + (S.jalebi > 0 ? 10 : 0);
+      if (Math.abs(cam.fov - targetFov) > 0.1) {
+        cam.fov += (targetFov - cam.fov) * Math.min(1, dt * 6);
+        cam.updateProjectionMatrix();
+      }
+      $('danger').style.opacity = S.stumble > 0 ? (0.4 + Math.sin(clock * 2) * 0.25).toFixed(2) : '0';
+    }
+
+    function pose(p, x, y, z, t, sq = 1, tilt = 0) {
+      p.position.set(x, y + Math.abs(Math.sin(t)) * 0.12, z);
+      p.rotation.y = 0;
+      p.rotation.z = tilt;
+      p.arms[0].rotation.z = p.arms[1].rotation.z = 0;
+      p.scale.y = sq;
+      const a = Math.sin(t) * 0.9;
+      p.legs[0].rotation.x = a;
+      p.legs[1].rotation.x = -a;
+      p.arms[0].rotation.x = -a * 0.8;
+      p.arms[1].rotation.x = a * 0.8;
+    }
+
+    function updateHUD() {
+      if (state !== 'play') return;
+      $('hud-score').textContent = Math.floor(S.score);
+      $('hud-coins').textContent = `🪙 ${S.coins}`;
+      $('hud-dist').textContent = `${Math.floor(S.dist)} m`;
+
+      const heatEl = $('hud-heat');
+      heatEl.textContent = ['Family Chase', 'Baraat Mob', 'Police Chase'][S.heat - 1];
+      heatEl.className = 'heat-badge heat-' + S.heat;
+
+      const pc = S.phera % 7;
+      $('phera-count').textContent = `${pc}/7`;
+      const dots = $('phera-dots').children;
+      for (let i = 0; i < 7; i++) {
+        dots[i].classList.toggle('active', i < pc);
+      }
+
+      let pwHtml = '';
+      if (S.jalebi > 0) {
+        pwHtml += `<div class="hud-card" style="padding:5px 10px;">
+          <div style="font-size:0.7rem;font-weight:800;color:#ffd36b;">🔥 JALEBI BOOST</div>
+          <div class="power-bar-wrap"><div class="power-bar-fill fill-jalebi" style="width:${(S.jalebi / 5) * 100}%"></div></div>
+        </div>`;
+      }
+      if (S.magnet > 0) {
+        pwHtml += `<div class="hud-card" style="padding:5px 10px;">
+          <div style="font-size:0.7rem;font-weight:800;color:#ff8fab;">🧲 SHAGUN MAGNET</div>
+          <div class="power-bar-wrap"><div class="power-bar-fill fill-magnet" style="width:${(S.magnet / 7) * 100}%"></div></div>
+        </div>`;
+      }
+      $('hud-powers').innerHTML = pwHtml;
+    }
+
+    let last = 0;
+    function loop(ts) {
+      requestAnimationFrame(loop);
+      const dt = Math.min(0.05, (ts - last) / 1000);
+      last = ts;
+
+      if (state === 'play') update(dt);
+      else if (state === 'intro') intro(dt);
+
+      if (talk > 0 && (talk -= dt) <= 0) $('say').style.display = 'none';
+      flicker(fire, ts / 1000);
+      fx(dt);
+      if (state !== 'over') clock += dt * (S.jalebi > 0 ? 15 : 11);
+
+      const y = S.y / 55;
+      const sq = S.slide > 0 ? 0.54 : 1;
+      const near = S.stumble > 0 ? 3.0 : 4.8;
+      const menu = state === 'menu' || state === 'intro';
+
+      pose(groom, S.x - 0.55, y, 0, clock, sq, S.tilt);
+      pose(bride, S.x + 0.55, y, 0, clock + 1, sq, S.tilt);
+      if (state === 'intro') scene0();
+
+      FAM.forEach((f, i) => {
+        const k = S.fam - 1 - i;
+        f.m.visible = !menu && k >= 0 && k < 3;
+        if (f.m.visible) {
+          pose(f.m, S.x * 0.8 + [0, -1.6, 1.6][k], 0, near + k * 0.5, clock + i);
+          if (i === 5) f.m.arms[1].rotation.x = -2.2 + Math.sin(clock * 2) * 0.5;
+        }
+      });
+
+      cop.visible = !menu && S.heat >= 3;
+      pose(cop, S.x * 0.9 + 2.8, 0, near + 0.4, clock + 3);
+
+      const sh = S.shake * (Math.random() - 0.5) * 1.4;
+      cam.position.set(S.x * 0.52 + sh, 5.6 + Math.abs(sh), 10.6);
+      cam.lookAt(S.x * 0.6, menu ? 0.25 : 1.0, -6);
+
+      updateHUD();
+      R.render(scene, cam);
+    }
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
